@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import signal
@@ -11,6 +12,7 @@ from publishers.envea_gas_publisher import AC32ePublisher, CO12ePublisher, O342e
 from publishers.gas_publisher import GasPublisher
 from publishers.grimm_publisher import GrimmPublisher
 from publishers.gps_publisher import GpsPublisher
+from publishers.mock_gps_publisher import MockGpsPublisher
 from publishers.wind_publisher import WindPublisher
 
 
@@ -24,7 +26,7 @@ def load_devices_config() -> dict:
         return json.load(f)
 
 
-def build_publishers():
+def build_publishers(mock_gps_args=None):
     cfg = load_devices_config()
     gas_logger = Logger("Gas")
     pm_logger = Logger("PM")
@@ -72,9 +74,22 @@ def build_publishers():
             )
         )
 
-    gps_cfg = cfg.get("GPS", {})
-    if gps_cfg.get("enabled", False):
-        publishers.append(GpsPublisher(gps_cfg["port"], Logger("GPS")))
+    if mock_gps_args is not None:
+        publishers.append(
+            MockGpsPublisher(
+                Logger("GPS"),
+                lat=mock_gps_args.mock_lat,
+                lon=mock_gps_args.mock_lon,
+                mode=mock_gps_args.mock_mode,
+                track_name=mock_gps_args.mock_track,
+                speed_mps=mock_gps_args.mock_speed,
+                radius_m=mock_gps_args.mock_radius,
+            )
+        )
+    else:
+        gps_cfg = cfg.get("GPS", {})
+        if gps_cfg.get("enabled", False):
+            publishers.append(GpsPublisher(gps_cfg["port"], Logger("GPS")))
 
     wind_cfg = cfg.get("Wind", {})
     if wind_cfg.get("enabled", False):
@@ -90,7 +105,17 @@ def build_publishers():
 
 
 def main():
-    publishers = build_publishers()
+    parser = argparse.ArgumentParser(description="Run MDA sensor publishers")
+    parser.add_argument("--mock-gps", action="store_true", help="Mock GPS location & time (from system time) while reading real instruments")
+    parser.add_argument("--mock-track", default=None, help="Optional <trk><name> substring from mock_location_measurements.xml")
+    parser.add_argument("--mock-lat", type=float, default=48.1351, help="Mock GPS latitude for circle/walk/static (default: 48.1351)")
+    parser.add_argument("--mock-lon", type=float, default=11.5820, help="Mock GPS longitude for circle/walk/static (default: 11.5820)")
+    parser.add_argument("--mock-mode", choices=["route", "circle", "walk", "static"], default="route", help="Mock GPS mode (default: route)")
+    parser.add_argument("--mock-speed", type=float, default=4.5, help="Mock GPS speed in m/s for circle/walk (default: 4.5)")
+    parser.add_argument("--mock-radius", type=float, default=150.0, help="Mock GPS circle radius in meters (default: 150.0)")
+    args = parser.parse_args()
+
+    publishers = build_publishers(args if args.mock_gps else None)
     if not publishers:
         print("No devices enabled in devices.json.")
         return
