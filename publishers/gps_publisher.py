@@ -34,6 +34,20 @@ class GpsPublisher(BasePublisher):
                 )
                 if res.returncode == 0:
                     self._logger.log(f"Synced system time to GPS: {ts}")
+                    try:
+                        hw_res = subprocess.run(
+                            ['sudo', '-n', 'hwclock', '-w'],
+                            capture_output=True,
+                            text=True,
+                            timeout=5,
+                        )
+                        if hw_res.returncode == 0:
+                            self._logger.log("Synced RTC hardware clock to system time (hwclock -w)")
+                        else:
+                            hw_err = (hw_res.stderr or hw_res.stdout or '').strip()
+                            self._logger.log(f"Skipped RTC hardware clock sync (sudo -n hwclock -w failed): {hw_err}")
+                    except Exception as hw_e:
+                        self._logger.log(f"Failed to sync RTC hardware clock: {hw_e}")
                 else:
                     err = (res.stderr or res.stdout or '').strip()
                     self._logger.log(f"Skipped system time sync (sudo -n date failed): {err}")
