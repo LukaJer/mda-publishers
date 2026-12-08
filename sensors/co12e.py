@@ -14,6 +14,5 @@ class CO12e(EnveaAnalyzer):
     # --- Modbus ---
     MODBUS_FIELDS = [
         (778, "CO", "ppm"),
-        (780, "CO2", "ppm"),
     ]
     MODBUS_WORD_SWAP = True
