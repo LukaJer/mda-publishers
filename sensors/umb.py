@@ -183,6 +183,7 @@ class UMB:
         rx_frame = self.read_from_serial()
         if not rx_frame:
             raise UMBError("No response from wind sensor (timeout)")
+        rx_frame = rx_frame.rstrip(b'\r\n')
 
         # compare checksum field to calculated checksum
         cs_calculated = self.calc_crc16(rx_frame[:-3]).to_bytes(2, 'little')

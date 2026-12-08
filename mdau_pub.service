@@ -6,9 +6,9 @@ Requires=mdau_server.service
 [Service]
 User=mda
 Group=www-data
-WorkingDirectory=/home/mda/repos/mda-publishers
-Environment="PATH=/home/mda/repos/mda-publishers/venv/bin"
-ExecStart=/home/mda/repos/mda-publishers/venv/bin/python publish.py
+# Update only WorkingDirectory if ENVBike is installed in a different location
+WorkingDirectory=/home/mda/Desktop/ENVBike/mda-publishers
+ExecStart=/bin/sh -c 'exec ./venv/bin/python main.py'
 Restart=on-failure
 
 [Install]
