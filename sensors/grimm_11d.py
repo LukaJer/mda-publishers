@@ -35,6 +35,14 @@ class Grimm11D:
     def close(self) -> None:
         self._connection.close()
 
+    def send_command(self, cmd: str) -> None:
+        """Send a single-letter serial command (e.g. 'S', 'R', 'M') terminated with CR."""
+        cleaned = cmd.strip().upper()
+        if cleaned not in ("R", "S", "M"):
+            raise ValueError(f"Unsupported Grimm 11-D command: {cmd!r}")
+        self._connection.write(cleaned)
+        self._log(f"{self.NAME} sent serial command {cleaned!r}")
+
     def read_measurements(self) -> List[GasMeasurement]:
         """Scan buffered lines until a usable mass line is found.
 

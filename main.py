@@ -57,7 +57,13 @@ def build_publishers(mock_gps_args=None):
     if grimm_cfg.get("enabled", False):
         grimm_conn = SerialConnectionStrategy(grimm_cfg["port"], pm_logger)
         publishers.append(
-            GrimmPublisher(grimm_conn, pm_logger, interval=grimm_cfg.get("interval", 6.0))
+            GrimmPublisher(
+                grimm_conn,
+                pm_logger,
+                interval=grimm_cfg.get("interval", 6.0),
+                auto_restart_enabled=bool(grimm_cfg.get("auto_restart_enabled", False)),
+                auto_restart_timeout=float(grimm_cfg.get("auto_restart_timeout", 60.0)),
+            )
         )
 
     picarro_cfg = cfg.get("Picarro", {})
