@@ -8,7 +8,7 @@ User=mda
 Group=www-data
 # Update only WorkingDirectory if ENVBike is installed in a different location
 WorkingDirectory=/home/mda/Desktop/ENVBike/mda-publishers
-ExecStart=/bin/sh -c 'exec ./venv/bin/python main.py'
+ExecStart=/bin/sh -c 'exec ./venv/bin/python publisher.py'
 Restart=on-failure
 
 [Install]
