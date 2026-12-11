@@ -9,11 +9,43 @@ from sensors.o342e import O342e
 
 
 class _EnveaPublisher(BasePublisher):
+    _CMD_LABELS = {
+        "measure": "Measure",
+        "standby": "Stand-by",
+        "ref_zero": "Reference zero",
+        "zero": "Zero",
+        "reset": "Analyzer reset",
+    }
+
     def __init__(self, sensor_name, driver, logger, interval=1.0,
                  url="http://127.0.0.1:5000/measurement/gas"):
         super().__init__(sensor_name, url, logger)
         self._device = driver
         self._interval = interval
+        base = url.split("/measurement/")[0] if "/measurement/" in url else "http://127.0.0.1:5000"
+        self._cmd_poll_url = f"{base}/api/devices/envea/{sensor_name}/commands/poll"
+
+    def _poll_and_run_commands(self) -> None:
+        try:
+            resp = self._get_session().get(self._cmd_poll_url, timeout=1.5)
+            if resp.status_code != 200:
+                return
+            commands = resp.json().get("commands") or []
+        except Exception:
+            return
+
+        for cmd in commands:
+            cleaned = str(cmd).strip().lower()
+            if cleaned not in self._CMD_LABELS:
+                continue
+            try:
+                self._device.send_control_command(cleaned)
+                label = self._CMD_LABELS[cleaned]
+                self._logger.log(f"{self._sensor_name}: sent Modbus control '{label}'")
+                self._try_post_log(f"Sent control: {label}")
+            except Exception as e:
+                self._logger.log(f"{self._sensor_name}: failed Modbus control {cleaned!r}: {e}")
+                self._try_post_log(f"ERROR: control {cleaned!r} failed ({e})")
 
     def start_up(self) -> None:
         self._try_post_log("Unconnected")
@@ -29,6 +61,7 @@ class _EnveaPublisher(BasePublisher):
 
     def measurement_routine(self) -> None:
         try:
+            self._poll_and_run_commands()
             measurements = list(self._device.read_measurements())
             self._try_post_measurements_batch(measurements)
             self._try_post_log(self._device.last_status)
