@@ -16,3 +16,6 @@ class O342e(EnveaAnalyzer):
         (782, "O3", "ppb"),
     ]
     MODBUS_WORD_SWAP = True
+    MODBUS_CONTROL_BITS = {
+        k: v for k, v in EnveaAnalyzer.MODBUS_CONTROL_BITS.items() if k != "ref_zero"
+    }
